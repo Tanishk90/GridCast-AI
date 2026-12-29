@@ -10,7 +10,7 @@ services:
       - key: PYTHON_VERSION
         value: 3.12.8
       - key: ALLOWED_ORIGINS
-        sync: false
+        value: https://grid-cast-ai.vercel.app,http://localhost:3000,http://127.0.0.1:3000
       - key: DEMO_DAYS
         value: "90"
       - key: MIN_HISTORY_HOURS

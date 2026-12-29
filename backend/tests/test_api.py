@@ -67,3 +67,34 @@ def test_csv_upload_validation_error_and_success_flow():
         reset_resp = client.post("/api/demo/reset")
         assert reset_resp.status_code == 200
         assert reset_resp.json()["data_source"] == "demo"
+
+
+def test_cors_allows_production_and_localhost_without_wildcards():
+    from app.config import Settings
+
+    parsed = Settings(
+        allowed_origins=" https://grid-cast-ai.vercel.app/ , *, http://localhost:3000, https://grid-cast-ai.vercel.app "
+    ).cors_origins
+    assert parsed == ["https://grid-cast-ai.vercel.app", "http://localhost:3000"]
+    assert "*" not in parsed
+
+    with TestClient(app) as client:
+        for origin in ("https://grid-cast-ai.vercel.app", "http://localhost:3000"):
+            preflight = client.options(
+                "/api/forecast",
+                headers={
+                    "Origin": origin,
+                    "Access-Control-Request-Method": "GET",
+                },
+            )
+            assert preflight.status_code == 200
+            assert preflight.headers.get("access-control-allow-origin") == origin
+            assert preflight.headers.get("access-control-allow-credentials") == "true"
+
+            resp = client.get("/health", headers={"Origin": origin})
+            assert resp.status_code == 200
+            assert resp.headers.get("access-control-allow-origin") == origin
+
+        disallowed = client.get("/health", headers={"Origin": "https://evil.example.com"})
+        assert disallowed.status_code == 200
+        assert "access-control-allow-origin" not in disallowed.headers

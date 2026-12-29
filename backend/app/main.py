@@ -41,7 +41,7 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins,
     allow_credentials=True,
-    allow_methods=["*"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["*"],
 )
 
@@ -63,6 +63,18 @@ def _format_history_records(df: pd.DataFrame) -> list[dict]:
             }
         )
     return records
+
+
+@app.get("/", tags=["System"])
+def root() -> dict[str, str]:
+    """Provide a lightweight service info response at the root path."""
+    return {
+        "service": settings.app_name,
+        "version": settings.app_version,
+        "status": "ok",
+        "health": "/health",
+        "docs": "/docs",
+    }
 
 
 @app.get("/health", response_model=HealthResponse, tags=["System"])

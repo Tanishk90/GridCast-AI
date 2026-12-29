@@ -7,29 +7,47 @@ import type {
   UploadResponse,
 } from "./types";
 
+const configuredApiUrl =
+  process.env.NEXT_PUBLIC_API_URL?.trim().replace(/\/+$/, "") || "";
+const isDevelopment = process.env.NODE_ENV === "development";
+
 export const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL?.replace(/\/+$/, "") || "http://localhost:8000";
+  configuredApiUrl || (isDevelopment ? "http://localhost:8000" : "");
 
 export class ApiClientError extends Error {
   public readonly status?: number;
   public readonly details?: string[];
   public readonly isNetworkError: boolean;
+  public readonly isConfigError: boolean;
 
   constructor(
     message: string,
-    options?: { status?: number; details?: string[]; isNetworkError?: boolean }
+    options?: {
+      status?: number;
+      details?: string[];
+      isNetworkError?: boolean;
+      isConfigError?: boolean;
+    }
   ) {
     super(message);
     this.name = "ApiClientError";
     this.status = options?.status;
     this.details = options?.details;
     this.isNetworkError = options?.isNetworkError ?? false;
+    this.isConfigError = options?.isConfigError ?? false;
   }
 }
 
 async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
+  if (!API_BASE_URL) {
+    throw new ApiClientError(
+      "Backend API URL is not configured. Set NEXT_PUBLIC_API_URL in your Vercel environment variables and redeploy the frontend.",
+      { isNetworkError: true, isConfigError: true }
+    );
+  }
+
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 15000);
+  const timeout = setTimeout(() => controller.abort(), 30000);
 
   try {
     const response = await fetch(`${API_BASE_URL}${path}`, {
@@ -123,5 +141,5 @@ export async function resetToDemoData(): Promise<HealthResponse> {
 }
 
 export function getDemoCsvDownloadUrl(): string {
-  return `${API_BASE_URL}/api/demo/csv`;
+  return API_BASE_URL ? `${API_BASE_URL}/api/demo/csv` : "";
 }

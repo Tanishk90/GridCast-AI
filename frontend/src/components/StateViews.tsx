@@ -35,6 +35,9 @@ interface ErrorBannerProps {
 export function ErrorBanner({ error, onRetry }: ErrorBannerProps) {
   const isApiError = error instanceof ApiClientError;
   const isNetwork = isApiError ? error.isNetworkError : false;
+  const isConfig = isApiError ? error.isConfigError : false;
+  const isLocalBackend =
+    API_BASE_URL.includes("localhost") || API_BASE_URL.includes("127.0.0.1");
   const message =
     error instanceof Error
       ? error.message
@@ -53,7 +56,11 @@ export function ErrorBanner({ error, onRetry }: ErrorBannerProps) {
           </div>
           <div>
             <h2 className="text-base font-semibold">
-              {isNetwork ? "Backend Service Unavailable" : "Unable to Load Data"}
+              {isConfig
+                ? "Backend URL Not Configured"
+                : isNetwork
+                  ? "Backend Service Unavailable"
+                  : "Unable to Load Data"}
             </h2>
             <p className="mt-1 text-sm text-rose-800">{message}</p>
 
@@ -68,18 +75,54 @@ export function ErrorBanner({ error, onRetry }: ErrorBannerProps) {
             {isNetwork && (
               <div className="mt-3 rounded-lg border border-rose-200 bg-white/80 p-3 text-xs text-slate-700">
                 <p className="font-medium text-slate-900">Quick troubleshooting:</p>
-                <ul className="mt-1 list-disc space-y-1 pl-4">
-                  <li>
-                    Start the FastAPI backend locally:{" "}
-                    <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono">
-                      uvicorn app.main:app --reload --port 8000
-                    </code>
-                  </li>
-                  <li>
-                    Confirm <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono">NEXT_PUBLIC_API_URL</code>{" "}
-                    points to <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono">{API_BASE_URL}</code>
-                  </li>
-                </ul>
+                {isConfig ? (
+                  <ul className="mt-1 list-disc space-y-1 pl-4">
+                    <li>
+                      Set{" "}
+                      <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono">
+                        NEXT_PUBLIC_API_URL
+                      </code>{" "}
+                      in Vercel Project Settings to your public Render backend URL.
+                    </li>
+                    <li>Redeploy the Vercel frontend after saving the environment variable.</li>
+                  </ul>
+                ) : isLocalBackend ? (
+                  <ul className="mt-1 list-disc space-y-1 pl-4">
+                    <li>
+                      Start the FastAPI backend locally:{" "}
+                      <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono">
+                        uvicorn app.main:app --reload --port 8000
+                      </code>
+                    </li>
+                    <li>
+                      Confirm{" "}
+                      <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono">
+                        NEXT_PUBLIC_API_URL
+                      </code>{" "}
+                      points to{" "}
+                      <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono">
+                        {API_BASE_URL}
+                      </code>
+                    </li>
+                  </ul>
+                ) : (
+                  <ul className="mt-1 list-disc space-y-1 pl-4">
+                    <li>
+                      Verify the FastAPI service at{" "}
+                      <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono">
+                        {API_BASE_URL}/health
+                      </code>{" "}
+                      is live (Render free instances may take up to 30–50s on cold start).
+                    </li>
+                    <li>
+                      Confirm{" "}
+                      <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono">
+                        ALLOWED_ORIGINS
+                      </code>{" "}
+                      on Render includes this frontend origin.
+                    </li>
+                  </ul>
+                )}
               </div>
             )}
           </div>

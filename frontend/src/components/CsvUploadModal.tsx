@@ -122,14 +122,18 @@ export function CsvUploadModal({
         <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs text-slate-700">
           <div className="flex items-center justify-between gap-2">
             <span className="font-semibold text-slate-900">Required CSV Format</span>
-            <a
-              href={getDemoCsvDownloadUrl()}
-              download="gridcast_demo_demand.csv"
-              className="inline-flex items-center gap-1 font-medium text-teal-700 hover:text-teal-800 hover:underline"
-            >
-              <Download className="h-3.5 w-3.5" />
-              Download Sample CSV
-            </a>
+            {getDemoCsvDownloadUrl() ? (
+              <a
+                href={getDemoCsvDownloadUrl()}
+                download="gridcast_demo_demand.csv"
+                className="inline-flex items-center gap-1 font-medium text-teal-700 hover:text-teal-800 hover:underline"
+              >
+                <Download className="h-3.5 w-3.5" />
+                Download Sample CSV
+              </a>
+            ) : (
+              <span className="text-slate-400">Sample CSV unavailable (backend URL not set)</span>
+            )}
           </div>
           <ul className="mt-2 list-disc space-y-1 pl-4">
             <li>
